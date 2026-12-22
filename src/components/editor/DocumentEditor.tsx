@@ -9,12 +9,17 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  Download,
   Loader2,
   Save,
   Share2,
 } from "lucide-react";
 import { EditorToolbar } from "@/components/editor/EditorToolbar";
 import { ShareModal } from "@/components/sharing/ShareModal";
+import {
+  htmlToMarkdown,
+  toSafeMarkdownFilename,
+} from "@/lib/export-markdown";
 import type {
   DocumentRecord,
   DocumentShareView,
@@ -197,6 +202,21 @@ export function DocumentEditor({
     scheduleAutosave(editor);
   }
 
+  function handleExportMarkdown() {
+    if (!editor) return;
+    const markdown = htmlToMarkdown(editor.getHTML());
+    const filename = toSafeMarkdownFilename(titleRef.current);
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Top Bar */}
@@ -276,6 +296,18 @@ export function DocumentEditor({
             >
               <Save className="h-3.5 w-3.5" />
               Save
+            </button>
+
+            {/* Export Markdown Button (Owner & Shared Editors) */}
+            <button
+              type="button"
+              onClick={handleExportMarkdown}
+              disabled={!editor}
+              title="Download document as Markdown (.md)"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5 text-slate-600" />
+              Export .md
             </button>
 
             {/* Share Button (Owner Only) */}
