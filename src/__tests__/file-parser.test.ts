@@ -21,9 +21,27 @@ describe("file-parser", () => {
     );
   });
 
+  it("handles Windows CRLF line endings cleanly in .txt files", () => {
+    const raw = Buffer.from("Line one\r\nLine two\r\n\r\nParagraph two", "utf8");
+    const result = parseUploadedDocument("windows-notes.txt", raw);
+
+    expect(result.contentHtml).toBe(
+      "<p>Line one<br>Line two</p><p>Paragraph two</p>"
+    );
+  });
+
+  it("accepts uppercase .TXT and .MD extensions case-insensitively", () => {
+    const txtResult = parseUploadedDocument("NOTES.TXT", Buffer.from("Hello", "utf8"));
+    const mdResult = parseUploadedDocument("SPEC.MD", Buffer.from("# Title", "utf8"));
+
+    expect(txtResult.extension).toBe(".txt");
+    expect(mdResult.extension).toBe(".md");
+    expect(mdResult.contentHtml).toContain("<h1>Title</h1>");
+  });
+
   it("parses a .md file into sanitized HTML preserving headings, emphasis, and lists", () => {
     const raw = Buffer.from(
-      "# Roadmap\n\n## Q1 Goals\n\n- **Ship** editor\n- _Test_ permissions\n\n<script>alert('xss')</script>",
+      "# Roadmap\n\n## Q1 Goals\n\n- **Ship** editor\n- _Test_ permissions\n\n1. First step\n2. Second step\n\n<script>alert('xss')</script>",
       "utf8"
     );
     const result = parseUploadedDocument("q1-roadmap.md", raw);
@@ -34,6 +52,8 @@ describe("file-parser", () => {
     expect(result.contentHtml).toContain("<h2>Q1 Goals</h2>");
     expect(result.contentHtml).toContain("<strong>Ship</strong>");
     expect(result.contentHtml).toContain("<em>Test</em>");
+    expect(result.contentHtml).toContain("<ol>");
+    expect(result.contentHtml).toContain("<li>First step</li>");
     expect(result.contentHtml).not.toContain("<script");
   });
 
@@ -59,13 +79,24 @@ describe("file-parser", () => {
     }
   });
 
+  it("accepts a valid .txt file at exactly the 2 MB limit", () => {
+    const exactLimit = new Uint8Array(MAX_UPLOAD_BYTES).fill(0x61);
+    const result = parseUploadedDocument("exact-limit.txt", exactLimit);
+
+    expect(result.extension).toBe(".txt");
+    expect(result.title).toBe("exact limit");
+  });
+
   it("rejects binary payloads disguised with a .txt extension", () => {
     const binary = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0x14]);
     expect(() => parseUploadedDocument("fake.txt", binary)).toThrow(FileValidationError);
   });
 
-  it("derives clean fallback titles from filenames", () => {
+  it("derives clean fallback titles from Windows and POSIX filenames", () => {
     expect(deriveTitleFromFilename("C:\\docs\\project_plan.md")).toBe("project plan");
+    expect(deriveTitleFromFilename("/home/user/notes/sprint-review.txt")).toBe(
+      "sprint review"
+    );
     expect(deriveTitleFromFilename("   .txt")).toBe("Untitled Document");
   });
 });
