@@ -4,6 +4,7 @@ import {
   canEditDocument,
   canManageShares,
   canReadDocument,
+  canRenameDocument,
   isDocumentOwner,
   validateShareGrant,
   type DocumentAccessContext,
@@ -20,18 +21,20 @@ const docOwnedByAliceSharedWithBob: DocumentAccessContext = {
 };
 
 describe("access-control", () => {
-  it("grants owner full read, edit, delete, and share permissions", () => {
+  it("grants owner full read, edit, rename, delete, and share permissions", () => {
     expect(isDocumentOwner(ALICE, docOwnedByAliceSharedWithBob)).toBe(true);
     expect(canReadDocument(ALICE, docOwnedByAliceSharedWithBob)).toBe(true);
     expect(canEditDocument(ALICE, docOwnedByAliceSharedWithBob)).toBe(true);
+    expect(canRenameDocument(ALICE, docOwnedByAliceSharedWithBob)).toBe(true);
     expect(canDeleteDocument(ALICE, docOwnedByAliceSharedWithBob)).toBe(true);
     expect(canManageShares(ALICE, docOwnedByAliceSharedWithBob)).toBe(true);
   });
 
-  it("grants shared user read and edit, but forbids delete and sharing", () => {
+  it("grants shared user read and edit, but forbids rename, delete, and sharing", () => {
     expect(isDocumentOwner(BOB, docOwnedByAliceSharedWithBob)).toBe(false);
     expect(canReadDocument(BOB, docOwnedByAliceSharedWithBob)).toBe(true);
     expect(canEditDocument(BOB, docOwnedByAliceSharedWithBob)).toBe(true);
+    expect(canRenameDocument(BOB, docOwnedByAliceSharedWithBob)).toBe(false);
     expect(canDeleteDocument(BOB, docOwnedByAliceSharedWithBob)).toBe(false);
     expect(canManageShares(BOB, docOwnedByAliceSharedWithBob)).toBe(false);
   });

@@ -36,6 +36,13 @@ export function canEditDocument(
   return isDocumentOwner(userId, doc) || isSharedWithUser(userId, doc);
 }
 
+export function canRenameDocument(
+  userId: string | null | undefined,
+  doc: Pick<DocumentAccessContext, "ownerId">
+): boolean {
+  return isDocumentOwner(userId, doc);
+}
+
 export function canDeleteDocument(
   userId: string | null | undefined,
   doc: Pick<DocumentAccessContext, "ownerId">
